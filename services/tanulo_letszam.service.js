@@ -10,6 +10,7 @@ import {
   agazatNameKey,
   indexByKepzesName,
   schoolKepzesLookup,
+  studentSzakmaNames,
 } from "../utils/kepzesName.js";
 
 // Initialize ServicePattern for tanulo_letszam with relations
@@ -240,8 +241,12 @@ export async function generateAndSaveFromTanugyiAdatok(alapadatok_id, year) {
   for (const student of tanugyiData) {
     // Normalized names; configured spelling wins so the counts land on the rows the
     // indicator table shows for this school.
+    // Main profession first; students without one (Műhelyiskola) are matched by the
+    // profession name in the részszakma columns. Dobbantó students have none at all
+    // and stay in the bottom "Nincs meghatározva" row.
+    const szakmaNames = studentSzakmaNames(student);
     const rawSzakma = normalizeKepzesName(
-      student.uj_szkt_szakma_tipusa || student.szakma_nev || student.szakkepzes_nev,
+      szakmaNames.find((name) => szakmaToSzakiranyMap.has(kepzesNameKey(name))) ?? szakmaNames[0],
     );
     const szakmaNev = rawSzakma
       ? configuredSzakma.get(kepzesNameKey(rawSzakma))?.nev ?? rawSzakma

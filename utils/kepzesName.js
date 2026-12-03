@@ -95,3 +95,18 @@ export function schoolKepzesLookup(school) {
   }
   return { szakirany, szakma, szakmaToSzakirany, categories };
 }
+
+/**
+ * Raw profession names of a KRÉTA student row, in order of preference: the main
+ * profession columns first, then the részszakma columns. Students of Műhelyiskola
+ * classes have no main profession ("Na") but their profession appears in
+ * "Szakma – részszakmához" or "Részszakma" (KRÉTA fills these two inconsistently,
+ * e.g. "Szakácssegéd" / "Szakács"), so both are offered for matching by name.
+ */
+export function studentSzakmaNames(student) {
+  return [
+    student?.uj_szkt_szakma_tipusa || student?.szakma_nev || student?.szakkepzes_nev,
+    student?.szakma_reszszakmahoz,
+    student?.reszszakma,
+  ].filter((value) => normalizeKepzesName(value));
+}

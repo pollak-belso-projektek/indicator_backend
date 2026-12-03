@@ -277,3 +277,17 @@ test('a configured profession in a grade without a number still lands on its row
   await generateAndSaveFromTanugyiAdatok(SCHOOL, 2026);
   assert.equal(letszam(szakma.cukrasz.id), 1);
 });
+
+test('Műhelyiskola students are placed by the profession name in the részszakma columns; Dobbantó stays at the bottom', async () => {
+  const muhely = { evfolyam: 'Műhelyiskola osztály', agazat_uj_szkt_reszszakmahoz: 'Turizmus-vendéglátás' };
+  // KRÉTA puts the profession in either részszakma column.
+  tables.Tanugyi_Adatok.push(student('Na', 'Na', { ...muhely, szakma_reszszakmahoz: 'Cukrászsegéd', reszszakma: 'Cukrász' }));
+  tables.Tanugyi_Adatok.push(student('Na', 'Na', { ...muhely, szakma_reszszakmahoz: 'Cukrász (4 1013 23 01)', reszszakma: 'Cukrászsegéd' }));
+  // Profession the school has not configured -> bottom row.
+  tables.Tanugyi_Adatok.push(student('Na', 'Na', { ...muhely, szakma_reszszakmahoz: 'Szakácssegéd', reszszakma: 'Szakács' }));
+  tables.Tanugyi_Adatok.push(student('Na', 'Na', { evfolyam: 'Dobbantó előkészítő', szakma_reszszakmahoz: 'Na', reszszakma: 'Na' }));
+  await generateAndSaveFromTanugyiAdatok(SCHOOL, 2026);
+  assert.equal(letszam(szakma.cukrasz.id), 2);
+  assert.equal(unassignedRows().find(r => r.jogv_tipus === 0).letszam, 2);
+  assert.equal(tables.Szakma.filter(s => /Szakács/.test(s.nev)).length, 0, 'no dictionary entry for unconfigured professions');
+});
