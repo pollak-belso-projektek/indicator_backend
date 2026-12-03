@@ -48,8 +48,10 @@ services:
       - REDIS_URL=redis://redis:6379
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
       - SMTP_USER=${SMTP_USER}
       - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM:-}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     restart: unless-stopped
     healthcheck:
@@ -80,8 +82,10 @@ services:
       - REDIS_URL=redis://redis:6379
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
       - SMTP_USER=${SMTP_USER}
       - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM:-}
       - TRELLO_API_KEY=${TRELLO_API_KEY}
       - TRELLO_API_TOKEN=${TRELLO_API_TOKEN}
       - TRELLO_LIST_ID=${TRELLO_LIST_ID}

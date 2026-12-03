@@ -72,9 +72,13 @@ Az Indikátor Rendszer Csapata`;
     return;
   }
 
+  const defaultFrom = process.env.SMTP_USER
+    ? `"Indikátor Rendszer" <${process.env.SMTP_USER}>`
+    : '"Indikátor Rendszer" <noreply@example.com>';
+
   try {
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || '"Indikátor Rendszer" <noreply@example.com>',
+      from: process.env.SMTP_FROM || defaultFrom,
       to,
       subject,
       text: textContent,
