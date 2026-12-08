@@ -414,6 +414,16 @@ export async function update(
     .filter((szakma) => !existingSzakmaIds.includes(szakma.id))
     .map((szakma) => ({ szakma_id: szakma.id }));
 
+  // The editor sends the full list: links removed there ("–" / "Kapcsolat
+  // eltávolítása") must be removed here too, otherwise they come back after saving.
+  await removeUnsubmittedLinks(
+    id,
+    existingSzakiranyIds,
+    existingSzakmaIds,
+    foundOrCreatedSzakirany.map((szakirany) => szakirany.id),
+    createdSzakmak.map((szakma) => szakma.id),
+  );
+
   const retData = await prisma.alapadatok.update({
     data: {
       iskola_neve: iskola_neve,
@@ -434,7 +444,55 @@ export async function update(
     },
   });
 
+  // A request served during the save may have re-cached the old links.
+  await cache.invalidate("alapadatok:all*");
+  await cache.del(`alapadatok:id:${id}`);
+
   return retData;
+}
+
+/**
+ * Removes the school's sector and profession links that the editor no longer sends.
+ * Only links the editor could show are touched: a profession is shown when it is
+ * linked both to the school and to one of the school's sectors, so school-level
+ * profession links outside every sector stay. The shared dictionary
+ * (Szakirany_Szakma) is never changed, other schools use it too.
+ */
+export async function removeUnsubmittedLinks(
+  alapadatok_id,
+  existingSzakiranyIds,
+  existingSzakmaIds,
+  submittedSzakiranyIds,
+  submittedSzakmaIds,
+) {
+  const removedSzakiranyIds = existingSzakiranyIds.filter(
+    (szakiranyId) => !submittedSzakiranyIds.includes(szakiranyId),
+  );
+
+  const shownSzakma = existingSzakiranyIds.length && existingSzakmaIds.length
+    ? await prisma.szakirany_Szakma.findMany({
+        where: {
+          szakirany_id: { in: existingSzakiranyIds },
+          szakma_id: { in: existingSzakmaIds },
+        },
+        select: { szakma_id: true },
+      })
+    : [];
+  const removedSzakmaIds = [...new Set(shownSzakma.map((link) => link.szakma_id))].filter(
+    (szakmaId) => !submittedSzakmaIds.includes(szakmaId),
+  );
+
+  if (removedSzakiranyIds.length) {
+    await prisma.alapadatok_Szakirany.deleteMany({
+      where: { alapadatok_id, szakirany_id: { in: removedSzakiranyIds } },
+    });
+  }
+  if (removedSzakmaIds.length) {
+    await prisma.alapadatok_Szakma.deleteMany({
+      where: { alapadatok_id, szakma_id: { in: removedSzakmaIds } },
+    });
+  }
+  return { removedSzakiranyIds, removedSzakmaIds };
 }
 
 export async function removeSzakiranyFromAlapadatok(
